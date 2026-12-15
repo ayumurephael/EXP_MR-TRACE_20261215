@@ -1,0 +1,6 @@
+# Hash-sensitive migration. Preserve LF/CRLF and UTF-8 bytes on all platforms.
+*.py -text
+*.css -text
+*.html -text
+*.js -text
+catalog.tsv -text

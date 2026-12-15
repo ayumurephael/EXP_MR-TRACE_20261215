@@ -1,0 +1,2 @@
+# Signed JSON aggregation and catalog verification only
+numpy>=1.24

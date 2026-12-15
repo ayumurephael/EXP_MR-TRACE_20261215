@@ -1,0 +1,37 @@
+{
+  "paper": "https://proceedings.mlr.press/v306/lan26b.html",
+  "source": "TimeRCD Table 1, multivariate datasets, unit: percent",
+  "source_sha256": "2c15adfab0c378f2aa754f6e64bc646ba4861f20243f074f4cba267046bf71dc",
+  "dataset": {
+    "MSL": {
+      "Affiliation-F": 84.66,
+      "F1_T": 43.67,
+      "Standard-F1": 34.48,
+      "VUS-PR": 23.41
+    },
+    "PSM": {
+      "Affiliation-F": 82.31,
+      "F1_T": 43.86,
+      "Standard-F1": 28.25,
+      "VUS-PR": 21.69
+    },
+    "SMAP": {
+      "Affiliation-F": 86.01,
+      "F1_T": 35.82,
+      "Standard-F1": 25.36,
+      "VUS-PR": 19.68
+    },
+    "SMD": {
+      "Affiliation-F": 91.75,
+      "F1_T": 55.96,
+      "Standard-F1": 53.82,
+      "VUS-PR": 46.7
+    },
+    "SWaT": {
+      "Affiliation-F": 69.43,
+      "F1_T": 35.47,
+      "Standard-F1": 34.44,
+      "VUS-PR": 18.47
+    }
+  }
+}

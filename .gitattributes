@@ -1,0 +1,4 @@
+# Snapshot checksums include original line endings.
+* -text
+*.py diff=python
+*.html diff=html

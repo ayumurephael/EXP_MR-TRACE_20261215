@@ -1,0 +1,1 @@
+{"source": "MITDB", "file": "030_MITDB_id_12_Medical_tr_50000_1st_84572.csv", "scores": {"base": 0.17554515288915692, "aux_restrict": 0.17179261243999797, "uplift_restrict": 0.1715294482261949, "struct_restrict": 0.16175721628248246}}

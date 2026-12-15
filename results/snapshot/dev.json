@@ -1,0 +1,74 @@
+[
+  {
+    "file": "023_MITDB_id_5_Medical_tr_25000_1st_36913.csv",
+    "source_sha": "130f7c4404f8bd5807cde20e69478dd176c8da976bccef82c2f02c5386a377b7",
+    "n": 100000,
+    "channels": 2
+  },
+  {
+    "file": "028_MITDB_id_10_Medical_tr_37500_1st_39948.csv",
+    "source_sha": "b7bcf3bbe8215bb35da728da1b2fc9d49c2200f696bf8daba8a32f792b9b0dc7",
+    "n": 150000,
+    "channels": 2
+  },
+  {
+    "file": "040_GHL_id_9_Sensor_tr_50000_1st_92001.csv",
+    "source_sha": "c2a0f29c6af262fb16251d4663d5e56ef3dc8085f8a278ca2965e37901230699",
+    "n": 200001,
+    "channels": 19
+  },
+  {
+    "file": "049_GHL_id_18_Sensor_tr_50000_1st_109001.csv",
+    "source_sha": "3097f30211eef2c905ca8b74066c56b0b365a32c5897fe4096b828e1bdf87f7e",
+    "n": 200001,
+    "channels": 19
+  },
+  {
+    "file": "082_LTDB_id_4_Medical_tr_4456_1st_4556.csv",
+    "source_sha": "698edd323bc804f797cf5d8e4222d70844f10202081d4379543f162315f43183",
+    "n": 100000,
+    "channels": 2
+  },
+  {
+    "file": "090_SVDB_id_7_Medical_tr_12157_1st_12257.csv",
+    "source_sha": "443e3e64f65cb7c4002c4e149dc12997889d7f2e74cfdb275b023a3a2b4ab846",
+    "n": 50000,
+    "channels": 2
+  },
+  {
+    "file": "107_SVDB_id_24_Medical_tr_32805_1st_32905.csv",
+    "source_sha": "79af5662ff1534500c68e74263822019bd2f0ed25d82f46e46f8779888730219",
+    "n": 230400,
+    "channels": 2
+  },
+  {
+    "file": "113_SVDB_id_30_Medical_tr_4552_1st_4652.csv",
+    "source_sha": "c79e1884bc009b1b0d11ca8b27c5c4d33a535f949de2ee4851ae81e5e422eda7",
+    "n": 230400,
+    "channels": 2
+  },
+  {
+    "file": "120_TAO_id_5_Environment_tr_500_1st_3.csv",
+    "source_sha": "5926d15432d2b67d7348b6107c06daa7707b78f3994e0d9fb11b70afc74a6763",
+    "n": 10000,
+    "channels": 3
+  },
+  {
+    "file": "126_TAO_id_11_Environment_tr_500_1st_7.csv",
+    "source_sha": "bb5df8d457b6b06ae6d9386651252294e22f9a5c3ffe58264c47a9b3b1b7679e",
+    "n": 10000,
+    "channels": 3
+  },
+  {
+    "file": "131_OPPORTUNITY_id_3_HumanActivity_tr_7016_1st_26691.csv",
+    "source_sha": "da34489a3117911ac3ca04dcd4e0e2c153e499cd96bcb6add38b050124d796f4",
+    "n": 28066,
+    "channels": 248
+  },
+  {
+    "file": "140_CATSv2_id_3_Sensor_tr_28307_1st_28407.csv",
+    "source_sha": "c4e9706efd923a595d93ade46d20cad0ac586bc704eec5ec98009afda585db7b",
+    "n": 400000,
+    "channels": 17
+  }
+]

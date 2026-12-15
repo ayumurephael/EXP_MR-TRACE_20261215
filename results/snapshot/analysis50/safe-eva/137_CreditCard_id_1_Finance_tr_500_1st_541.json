@@ -1,0 +1,1 @@
+{"source": "CreditCard", "file": "137_CreditCard_id_1_Finance_tr_500_1st_541.csv", "scores": {"base": 0.05600439581454993, "aux_restrict": 0.05749836340216712, "uplift_restrict": 0.05761456707660023, "struct_restrict": 0.06310522743157262}}

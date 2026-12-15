@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+*.lock
+.venv/
+.env
+*.pt
+*.safetensors
+*.pth
+*.npz
+*.npy
+*.tmp
+.DS_Store
+scratch/
+checkpoints/
+benchmarks/
+weights/
