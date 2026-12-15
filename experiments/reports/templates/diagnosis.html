@@ -1,0 +1,120 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MR-TRACE · 细尺度读出与架构诊断</title>
+<style>
+:root{--ink:#172e3a;--muted:#4c6570;--teal:#00695f;--rust:#a6402b;--line:#d5dfdf;--soft:#eff6f4}
+*{box-sizing:border-box}body{margin:0;background:#fcfcf9;color:var(--ink);font:16px/1.78 "Segoe UI","Microsoft YaHei",sans-serif}a{color:var(--teal);text-underline-offset:4px}main,nav{max-width:1160px;margin:auto;padding:0 30px}nav{display:flex;align-items:center;gap:22px;overflow:auto;white-space:nowrap;min-height:52px;font-size:14px}nav a{text-decoration:none}nav strong{letter-spacing:2px;margin-right:auto}header{border-bottom:1px solid var(--line);background:white;position:sticky;top:0;z-index:4}
+h1,h2,h3{line-height:1.32;text-wrap:balance}h1{font:700 clamp(29px,4.1vw,48px)/1.4 "Songti SC",SimSun,serif;margin:.28em 0}h2{font-size:26px;margin:0 0 14px}h3{font-size:19px;margin:30px 0 10px}section{padding:36px 0;border-top:1px solid #b6c6c4;scroll-margin-top:50px}p{max-width:960px;margin:10px 0 16px}.hero{padding:50px 0 28px}.hero>p{font-size:18px}.eyebrow,.idx{font-size:13px;letter-spacing:2px;color:var(--teal);font-weight:700}.idx{display:block;margin:0 0 6px}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:25px 0}article{border-top:3px solid var(--teal);padding-top:10px;font-weight:600}article strong{display:block;font-size:clamp(25px,3.1vw,38px);font-family:Georgia,serif;font-weight:400}article small,small,.note{color:var(--muted);font-size:14px;font-weight:400}.warn{border-left:4px solid #b87338;background:#fbf3e7;padding:13px 18px}.callout{border-left:4px solid var(--teal);background:var(--soft);padding:14px 18px;margin:18px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:22px}.scroll{overflow:auto;max-height:510px;margin:12px 0 16px;border-bottom:1px solid var(--line);background:white}table{border-collapse:separate;border-spacing:0;width:100%;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums;line-height:1.55}th,td{border-bottom:1px solid #e0e6e6;padding:9px 12px;text-align:right}th:first-child,td:first-child{text-align:left}th{position:sticky;top:0;background:#e9f1ef;font-weight:600;z-index:2}tr:hover td{background:#f3f6f6}tr.hot td{background:#e3f3ee;color:#004d46;font-weight:600}.up{color:var(--teal)}.down{color:var(--rust)}.math,code{font-family:Consolas,"Microsoft YaHei",monospace}.math{border-left:3px solid #759da2;padding:7px 14px;background:#f1f4f6;overflow:auto;margin:12px 0}
+label{font-size:14px;color:var(--muted)}select,input{border:1px solid #9eb3b5;border-radius:4px;color:var(--ink);padding:8px 9px;background:white;font:inherit}input[type=search]{width:min(330px,100%)}.controls{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:12px 0}summary{cursor:pointer;font-weight:600;color:var(--teal);padding:9px 0}
+.bars{display:grid;gap:14px;padding:16px 0}.bar{display:grid;grid-template-columns:125px 1fr 85px;gap:8px;align-items:center;font-size:14px}.lane{height:16px;background:#e7eeed;position:relative}.lane b{display:block;height:100%;background:#567692}.lane b.next{background:#06776d}.bar output{text-align:right;font-variant-numeric:tabular-nums}.legend{display:flex;gap:22px;flex-wrap:wrap;font-size:13px;color:var(--muted)}.legend i{display:inline-block;width:15px;height:10px;background:#567692;margin-right:5px}.legend i.new{background:#06776d}.paired{display:grid;gap:3px}
+footer{padding:20px 0 75px;color:var(--muted);font-size:14px}li{margin-bottom:10px}code{overflow-wrap:anywhere;font-size:.94em}a:hover{color:#a6402b}@media(max-width:780px){.metrics{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}.grid>*{min-width:0}nav,main{padding:0 16px}section{padding:26px 0}.hero{padding-top:25px}h2{font-size:22px}.bar{grid-template-columns:90px 1fr 66px;font-size:13px}}
+</style></head><body>
+<header><nav><strong>MR-TRACE / 22K</strong><a href="#scores">读出对照</a><a href="#events">持续异常</a><a href="#why">机制诊断</a><a href="#next">架构改进</a><a href="#all">实验检索</a><a href="legacy/多分辨率TRACE冻结推理实验.html">历史实验 ↗</a></nav></header>
+<main>
+<div class="hero"><div class="eyebrow">TSB-AD-M　/　180 条序列　/　17 个来源　/　冻结权重</div>
+<h1>只读细尺度，能保住三头的检测表现吗？</h1>
+<p>在这份 22k 权重上可以。保留多分辨率编码与特征融合，跳过两个粗解码器，在每个窗口中保留训练时的 1/3 系数，最终表现几乎不变。直接把细头输出放大到三倍，会影响后续的非线性计算与时间排序。</p>
+<div class="metrics">
+<article>三头原始推理<strong>47.3942%</strong><small>原序列 · 外部六倍率均值</small></article>
+<article>细头直接读出<strong>47.3415%</strong><small>相同输入 · 相同外部均值</small></article>
+<article>细头开发集选择<strong>49.2197%</strong><small>双路 · 开发集选规则后评测</small></article>
+<article>细头保留缩放<strong>50.1884%</strong><small>双路 · 历史最优公式的回顾对照</small></article>
+</div>
+<p class="warn"><b>如何理解 50%　</b>新网格在 12 条开发序列上按既有规则选出的方案，正式集表现低于 50%。所有超过 50% 的结果均涉及已经看过的正式集，不能宣称在新数据上也能达到这一水平。模型权重保持冻结，未逐文件挑选规则。</p>
+</div>
+<section id="scores"><span class="idx">01　/　控制变量</span><h2>分清外部倍率、内部检测头和分数缩放</h2>
+<p>每个输入先在完整序列上按 1、2、4、8、16、32 倍分块求均值，保留末尾不满的块。每一倍率再按 2,048 点切窗，步长 512，末窗贴右。模型在每个窗口内部仍计算 1×、8×、32× 表示并做两轮 ATF 特征交互。以下比较只改变异常读出及其后续融合。</p>
+<div class="scroll"><table><thead><tr><th>外部规则</th><th>原三头 ↑</th><th>直接细头 ↑</th><th>窗内保留 1/3 ↑</th><th>对齐后除 3 ↑</th></tr></thead><tbody id="cal"></tbody></table></div>
+<p class="note">均为 VUS-PR（%）。前四行只用原序列，后三行额外输入相邻块均值的一阶差分。两路使用同一份模型参数。<a href="../results/tables/scale_controls.csv">精确数值</a></p>
+<h3>最有区分力的对照是概率截尾双路融合</h3>
+<div class="math">s = softplus(z₁)　　z* = softplus⁻¹(s / 3)　　p = 1 − exp(−s)</div>
+<p>三头先对齐，再把三项 Softplus 证据求均值并逆变换到 logit。粗头几乎没有证据时，等效输出接近 z*。这一步发生在重叠窗 logit 求均值和按块中心线性插值之前。概率转换还会让大分数趋向饱和。因此先除 3、后除 3、完全不除 3 得到的相对排序可能不同。仅对最终一条分数曲线乘正数则不会改变排序。</p>
+<div class="callout">同一个概率截尾公式下，三头为 <b>50.188370%</b>，跳过粗解码器并保留窗内缩放为 <b>50.188380%</b>，直接用细头为 <b>49.781248%</b>。前两项只差约 0.000010 个百分点，可视为持平。常数 3 来自本次完整观测下的有效头数。若输入有缺测，需按支撑掩码重算有效头数。</div>
+<h3>外部六倍率如何融合</h3>
+<p>原序列与差分分别按各自的时间中心对齐。令 r 为整条序列上的归一化中秩，即同分使用平均名次，减 0.5 后除以序列长度。差分没有第二个块时输入零。越界位置取最近已知值。所有涉及全序列排序的方案均为离线推理。</p>
+<ol>
+<li><b>开发集选中的细头规则。</b>原路对六个 Softplus 分数求均值，差分路先平均六个 logit 再取 Softplus。两路分别求中秩 x、y，返回 [(x⁴+y⁴)/2]¹ᐟ⁴。对应 <code>joint:mean/logit:l4</code>。</li>
+<li><b>直接细头回顾最高。</b>逐点删除原路最大、最小倍率分数，在剩余四项的 log(1+s) 上求均值，再用 expm1 还原。差分路对六项 Softplus 求均值。两路中秩按 [(2x⁸+y⁸)/3]¹ᐟ⁸ 融合，得到 <b>50.0952%</b>。同公式用原三头为 50.1669%。</li>
+<li><b>保留系数的细头对照。</b>两路都在窗内先计算 z*，原路将截尾保留的四项分别转成概率后求均值，差分路仍用证据均值，最后沿用上式的加权八次幂。该历史公式用已见正式集筛出，不能和开发选择混报。</li>
+</ol>
+<details><summary>查看仅用原序列时，全部 16 种外部算子的成对结果</summary><div id="outer" class="scroll"></div></details>
+</section>
+<section id="events"><span class="idx">02　/　长事件与短事件</span><h2>全体中段覆盖上升，改善主要集中在 Exathlon</h2>
+<p>固定每条序列正常点的误报预算后，统计长度至少 512 的事件中间三分之一。287 起长事件共有 133,717 个中段点，短事件共有 432,109 个异常点。覆盖率按点汇总，VUS-PR 按文件汇总。此处使用真实标签设定诊断预算，推理不读标签。</p>
+<div class="controls"><label>正常点误报预算 <select id="budget"><option>5</option><option>1</option></select> %</label><label>细头外部融合 <select id="variant"><option value="ptrim8:matched">窗内保留缩放 · 概率截尾</option><option value="mean:fine">直接细头 · 六倍率均值</option><option value="robust:logtrim:level8">直接细头 · 对数截尾</option><option value="joint:trim/adj:l4">直接细头 · 截尾与相邻几何</option><option value="solo:balanced">直接细头 · 等强度</option></select></label></div>
+<div class="legend"><span><i></i>原三头六倍率均值</span><span><i class="new"></i>当前选择</span><span>横轴范围 0–100%　·　长事件中段覆盖 ↑</span></div><div class="bars" id="bars"></div>
+<div class="scroll" id="health"></div>
+<p class="note">“边缘命中”计数指事件至少有一个点命中、整个中段没有命中。它不含完全漏检。空白分母显示为 —。<a href="../results/tables/duration_sources.csv">逐来源、逐规则的完整分子分母</a></p>
+<p>固定 5% 预算和窗内缩放概率截尾后，Exathlon 中段命中 49,970 / 50,066，其他来源仅 29,724 / 83,651。GHL 的长事件中段覆盖从 6.96% 降至 4.55% 左右，短异常点的覆盖却上升。峰值和变化量可以提高边界排名，无法保证平台中段始终高于正常点。下表可核对不同文件的变化。</p>
+<div class="controls"><label>来源 <select id="source"></select></label><label>文件搜索 <input type="search" id="case" placeholder="编号、来源或文件名"></label><label>顺序 <select id="order"><option>编号</option><option>提升最大</option><option>退化最大</option></select></label><span id="sn"></span></div><div id="cases" class="scroll"></div>
+<p class="note">按 180 条原始条目计分。按观测矩阵和标签摘要去重后有 164 组，其中 Exathlon 的 25 条只有 10 组。案例 182、186、197、200 属于同组，188、190、198、199 也属于同组。最后一列为保留缩放的概率截尾与原始三头六倍率均值之差，单位为百分点。</p>
+</section>
+<section id="why"><span class="idx">03　/　架构诊断</span><h2>为什么 8×、32× 几乎不参与评分</h2>
+<h3>① 低响应在第一个可查快照已存在</h3>
+<p>在原路的 149,534,424 个重叠窗位置、差分的 149,532,101 个位置中，粗头高于细头的次数均为零，内部最大值和取细头等价。细头分别贡献 99.999936% 和 99.999882% 的 Softplus 总量。单用 8×、32× 加外部均值的 VUS-PR 分别为 11.1436%、14.6867%。</p>
+<details><summary>查看 1k–28k 的原训练权重固定探针</summary><div id="probes" class="scroll"></div><p>三条开发序列各取首、中、尾窗，另有正常、持续偏移、脉冲三个合成窗。原始 22k 与导出模型核对 416 个张量，其中 62 个属于粗路。固定输入在 BF16 下的导出前后结果一致，FP32 同样低响应。这里观察不到最初一千步的具体分化时刻。</p></details>
+<h3>② 低响应主要跟随解码器移动</h3>
+<p>在三条开发序列的九个 FP32 窗口中，保留 ATF 后的特征，仅交换解码器。表中为窗口平均 logit，越负代表异常响应越弱。即使输入同一份细特征，两个粗解码器仍输出很低的值。</p>
+<div class="grid"><div><div class="scroll"><table><thead><tr><th>特征来源</th><th>1× 读出</th><th>8× 读出</th><th>32× 读出</th></tr></thead><tbody>
+<tr><td>1×</td><td>−1.436</td><td class="down">−16.947</td><td class="down">−16.307</td></tr><tr><td>8×</td><td>−1.350</td><td>−16.903</td><td>−16.072</td></tr><tr><td>32×</td><td>−0.686</td><td>−16.445</td><td>−16.571</td></tr></tbody></table></div></div>
+<div><div class="scroll"><table><thead><tr><th>原配读出</th><th>偏置合计</th><th>方向投影</th><th>平均余弦</th></tr></thead><tbody>
+<tr><td>1×</td><td>−0.215</td><td>−1.221</td><td>−0.106</td></tr><tr><td>8×</td><td>−0.238</td><td>−16.665</td><td>−0.665</td></tr><tr><td>32×</td><td>−0.178</td><td>−16.394</td><td>−0.705</td></tr></tbody></table></div></div></div>
+<p>把分类器写成 z = b + wᵀβ + (w ⊙ γ)ᵀn，其中 n 是去均值并标准化的摘要。粗头负值主要来自最后一项，占平均负 logit 的 98.59% 和 98.93%。只重置偏置预计仅能抬高约 0.2。统一输入细特征后，粗摘要和粗分类器的额外负向交互在九个窗口中均为负。</p>
+<h3>③ 融合监督允许一个头解释正例，其他头很难恢复</h3>
+<div class="math">S = Σ softplus(zᵢ) / K　　p = 1 − exp(−S)　　∂BCE / ∂zᵢ = (1 − y/p) · sigmoid(zᵢ) / K</div>
+<p>当细头已把 p 拉高，粗头的 sigmoid 又极小时，粗头几乎拿不到纠偏信号。如果三路都很低，正样本上的 1/p 可以放大梯度。因此这里强调相对失衡。若一个粗点覆盖正负混合区间，降低其响应还可能减少整段损失。</p>
+<p>仅对外部 1× 的 77,431,659 个窗内位置重放逐点监督，8×、32× 对齐 logit 的梯度绝对值和只有细头的 4.55×10⁻⁷、2.20×10⁻⁶。通过插值反传后另抵消 0.385% 和 1.040%。这定位了当前低响应的维持机制。训练最初发生分化的诱因仍需早期快照与对照训练验证。</p>
+<h3>④ 粗尺度特征仍然参与细头判断</h3>
+<p>在九个开发窗中，切断 8×、32× 或同时切断两者到细路的特征连接，细头的时间分位平均移动 14.74、10.19、23.09 个百分点。这个量衡量依赖强度，无法直接判断 ATF 带来多少精度收益。优先保留粗编码器，单独验证读出和监督。</p>
+<p class="note"><a href="../diagnostics/atf/ATF_DIAGNOSIS.zh-CN.md">ATF 干预与反向实验</a>　<a href="../diagnostics/atf/DECODER_DIAGNOSIS.zh-CN.md">末端投影分解</a>　<a href="../diagnostics/gradient/README.md">梯度推导与反例</a></p>
+</section>
+<section id="next"><span class="idx">04　/　下一轮架构实验</span><h2>让细头负责逐点边界，给粗头独立的状态目标</h2>
+<p>建议按同一数据、样本顺序、初值和训练预算做四组对照。保留根因定位与掩码重建。检测主损失在原三头联合读出与细头直接读出间切换，粗尺度辅助监督独立开关。先回答监督和读出分别解决了什么，再试共享线性层或整个点解码器。</p>
+<div class="math">qⱼ = 块内有效异常点数 / 有效点数　　Laux = Σ nⱼ · BCEWithLogits(bⱼ, qⱼ) / (2M)</div>
+<p>每个样本分别以 8 和 32 点分块。bⱼ 来自插值前的原生粗头，nⱼ 只计有效点，尾块按真实长度计算。M 为一个全局更新中的有效点总数。粗头直接得到与 sigmoid(bⱼ) − qⱼ 成正比的梯度。持续偏移 1,024 点的合成窗中，加入系数为 1 的辅助项后，粗分类器权重梯度范数分别从 7.61×10⁻⁷、4.69×10⁻⁶ 恢复到 4.624、4.808。</p>
+<p class="warn">该对照只验证梯度路径，未执行新训练。应同步检查短异常、非 Exathlon 的长事件中段覆盖、误报、RCA 与运算开销。<a href="../docs/architecture.md">完整验证计划</a>　<a href="../diagnostics/gradient/coarse_occupancy.py">可执行损失原型</a></p>
+</section>
+<section id="all"><span class="idx">05　/　完整结果索引</span><h2>3,632 个直接细头网格位置</h2>
+<p>16 个原路算子，16 × 16 × 13 个双路组合，12 × 24 个稳健融合组合。包含交叉校验和排序等价项。另有 7 个外部规则 × 4 种内部读出对照。历史 6,312 个位置按键合并为 6,280 项，另表保存。所有比较均为冻结 22k，未混入 TRACE 分数。</p>
+<div class="controls"><label>组合筛选 <input id="query" type="search" placeholder="例如 logtrim 或 mean/logit"></label><label>排序依据 <select id="sort"><option value="mean">180 条文件均值</option><option value="unique">164 组去重均值</option><option value="ex">Exathlon</option><option value="rest">其他来源</option><option value="dev">开发集均值</option></select></label><span id="qn"></span></div>
+<div id="candidates" class="scroll"></div><p class="note">页面显示筛选后的前 100 项，浅绿色为开发集规则。开发选择以相对既有双路均方根的增益为准，先最大化文件均值与来源均值增益中较小者，并列时依次比较最差留一来源增益、文件增益、来源增益。开发集 12 条来自 7 个来源。测试集已参与前期研究与权重比较，仍需独立留出验证。</p>
+<p><a href="../results/tables/fine_grid.csv">细头全表</a>　<a href="../results/tables/legacy_grid.csv">历史全表</a>　<a href="../results/tables/sources.csv">按来源汇总</a>　<a href="../results/tables/series.csv">逐文件对照</a>　<a href="../experiments/fine_only/README.md">脚本与复现说明</a>　<a href="legacy/TRACE与多分辨率TRACE评测.html">权重与多协议评测</a></p>
+</section>
+<footer>MR-TRACE · 22,000 步　|　所有图表与表格数据已嵌入本页。下载整个仓库后可离线打开相对链接。</footer></main>
+<script>
+const D=/*RECEIPTS*/null;
+const el=id=>document.getElementById(id),num=(v,n=4)=>v===''?'—':(100*Number(v)).toFixed(n);
+const diff=v=>'<span class="'+(v>=0?'up':'down')+'">'+(v>=0?'+':'')+num(v)+'</span>';
+const row=(a,on=false)=>'<tr'+(on?' class="hot"':'')+'>'+a.map(v=>'<td>'+v+'</td>').join('')+'</tr>';
+function grid(id,headers,body){el(id).innerHTML='<table><thead><tr>'+headers.map(s=>'<th>'+s+'</th>').join('')+'</tr></thead><tbody>'+body+'</tbody></table>'}
+const names=['六倍率均值','等强度','概率平均','证据截尾','双路 · 均方根','双路 · 概率截尾与加权八次幂','双路 · 自适应四次幂'];
+el('cal').innerHTML=D.scale_controls.map((v,i)=>row([names[i],...['native','fine','matched','late'].map(k=>num(v[k]))],i===5)).join('');
+grid('outer',['外部算子','三头 ↑','细头 ↑','差值（百分点）'],D.outer.map(v=>row([v.external,num(v.native),num(v.fine),diff(+v.diff)])).join(''));
+grid('probes',['步数','1× 贡献 %','8× 贡献 %','32× 贡献 %'],Object.entries(D.probes).map(([k,v])=>row([k+'k',...v.map(x=>num(x,7))],k==='22')).join(''));
+function duration(){
+const pick=(s,k)=>D.duration_sources.find(x=>x.budget===el('budget').value&&x.source===s&&x.key===k);
+let bars='',body='';
+for(let s of ['All','Exathlon','Outside Exathlon','GHL','SMD','SVDB']){
+const name=s==='All'?'全部':s==='Outside Exathlon'?'其余来源':s;
+const a=pick(s,'mean:native'),b=pick(s,el('variant').value);
+bars+='<div class="bar"><div>'+name+'</div><div class="paired"><div class="lane"><b style="width:'+num(a.middle)+'%"></b></div><div class="lane"><b class="next" style="width:'+num(b.middle)+'%"></b></div></div><output>'+num(a.middle,2)+'%<br>'+num(b.middle,2)+'%</output></div>';
+body+=row([name,a.long_events,num(a.middle,2),num(b.middle,2),num(a.short,2),num(b.short,2),a.edge_only,b.edge_only])}
+el('bars').innerHTML=bars;
+grid('health',['来源','长事件','中段原始 ↑','中段当前 ↑','短段原始 ↑','短段当前 ↑','边缘命中原始 ↓','边缘命中当前 ↓'],body)}
+for (let id of ['variant','budget'])el(id).onchange=duration;duration();
+el('source').innerHTML=['全部',...D.sources.map(d=>d.source)].map(s=>'<option>'+s+'</option>').join('');el('source').value='Exathlon';
+function series(){
+let items=D.series.filter(r=>(el('source').value==='全部'||el('source').value===r.source)&&r.file.toLowerCase().includes(el('case').value.toLowerCase()));
+const change=r=>r.matched_ptrim-r.native, order=el('order').selectedIndex;
+if(order)items.sort((a,b)=>(change(b)-change(a))*(order===1?1:-1));
+el('sn').textContent=items.length+' 条';
+grid('cases',['文件 / 来源','重复组','原三头 ↑','直接细头 ↑','开发选择 ↑','对数截尾 ↑','缩放概率截尾 ↑','变化'],items.map(r=>row(['<span title="'+r.file+'">'+r.file.slice(0,3)+' · '+r.source+'</span>',r.cluster,...['native','fine','dev_choice','best_fine','matched_ptrim'].map(k=>num(r[k],2)),diff(change(r))])).join(''))}
+for(let id of ['source','order','case'])el(id).oninput=series;series();
+function candidates(){
+const col=el('sort').value;
+let items=D.fine_grid.filter(r=>r.key.includes(el('query').value.toLowerCase())).sort((a,b)=>b[col]-a[col]);
+el('qn').textContent=items.length+' 项';
+grid('candidates',['规则','正式 ↑','开发 ↑','去重 ↑','Exathlon ↑','其他 ↑','胜 / 负'],items.slice(0,100).map(r=>row([r.key,...['mean','dev','unique','ex','rest'].map(k=>num(r[k])),r.win+' / '+r.loss],r.selected==='1')).join(''))}
+el('sort').onchange=candidates;el('query').oninput=candidates;candidates();
+</script></body></html>
